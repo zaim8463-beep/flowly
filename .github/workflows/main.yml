@@ -11,11 +11,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Find project folder
+      - name: Unzip project and find it
         id: proj
         run: |
-          f=$(find . -name settings.gradle.kts | head -1)
-          if [ -z "$f" ]; then echo "settings.gradle.kts not found in the repository"; ls -R | head -50; exit 1; fi
+          mkdir -p "$RUNNER_TEMP/proj"
+          z=$(find . -name '*.zip' -not -path './.git/*' | head -1)
+          if [ -n "$z" ]; then
+            echo "Unzipping $z"
+            unzip -q -o "$z" -d "$RUNNER_TEMP/proj"
+          fi
+          f=$(find "$RUNNER_TEMP/proj" . -name settings.gradle.kts -not -path '*/.git/*' 2>/dev/null | head -1)
+          if [ -z "$f" ]; then
+            echo "No Gradle project found (no settings.gradle.kts)."
+            ls -R . | head -50
+            exit 1
+          fi
+          echo "Project folder: $(dirname "$f")"
           echo "dir=$(dirname "$f")" >> "$GITHUB_OUTPUT"
 
       - name: Set up JDK 17
