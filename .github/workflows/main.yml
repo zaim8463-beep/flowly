@@ -11,6 +11,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Find project folder
+        id: proj
+        run: |
+          f=$(find . -name settings.gradle.kts | head -1)
+          if [ -z "$f" ]; then echo "settings.gradle.kts not found in the repository"; ls -R | head -50; exit 1; fi
+          echo "dir=$(dirname "$f")" >> "$GITHUB_OUTPUT"
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -22,7 +29,8 @@ jobs:
         with:
           gradle-version: 8.7
 
-      - name: Build debug APKs (Flowly + Command Demo)
+      - name: Build debug APKs
+        working-directory: ${{ steps.proj.outputs.dir }}
         run: gradle assembleDebug --stacktrace
 
       - name: Upload APKs
@@ -30,5 +38,5 @@ jobs:
         with:
           name: Flowly-debug-apks
           path: |
-            app/build/outputs/apk/debug/*.apk
-            demo/build/outputs/apk/debug/*.apk
+            ${{ steps.proj.outputs.dir }}/app/build/outputs/apk/debug/*.apk
+            ${{ steps.proj.outputs.dir }}/demo/build/outputs/apk/debug/*.apk
