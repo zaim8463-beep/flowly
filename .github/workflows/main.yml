@@ -42,7 +42,23 @@ jobs:
 
       - name: Build debug APKs
         working-directory: ${{ steps.proj.outputs.dir }}
-        run: gradle assembleDebug --stacktrace
+        shell: bash
+        run: |
+          set +e
+          gradle assembleDebug --console=plain 2>&1 | tee build.log
+          code=${PIPESTATUS[0]}
+          echo ""
+          echo "=================== ERRORS ==================="
+          grep -nE "^e: |error:|What went wrong|Execution failed|Unresolved reference|Cannot find" -A3 build.log | head -80
+          echo "=============================================="
+          exit $code
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: ${{ steps.proj.outputs.dir }}/build.log
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
